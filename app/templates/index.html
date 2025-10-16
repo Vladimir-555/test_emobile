@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Emobile Подписки</title>
+  <style>
+    body { font-family: sans-serif; margin: 2em; }
+    .tabs { display: flex; gap: 1em; margin-bottom: 1em; }
+    .tab-button { padding: 0.5em 1em; cursor: pointer; border: 1px solid #ccc; background: #eee; }
+    .tab-button.active { background: #ddd; font-weight: bold; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    input, button { margin: 0.5em 0; padding: 0.4em; width: 100%; }
+    .result { margin-top: 1em; white-space: pre-wrap; background: #f9f9f9; padding: 1em; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+
+  <h1>Действия с подписками</h1>
+
+  <div class="tabs">
+    <div class="tab-button active" onclick="showTab('create')">Создать</div>
+    <div class="tab-button" onclick="showTab('get')">Получить</div>
+    <div class="tab-button" onclick="showTab('update')">Обновить</div>
+    <div class="tab-button" onclick="showTab('delete')">Удалить</div>
+    <div class="tab-button" onclick="showTab('total')">Сумма</div>
+  </div>
+
+  <!-- Создать -->
+  <div id="create" class="tab-content active">
+    <form onsubmit="createSubscription(event)">
+      <input name="service_name" placeholder="Название сервиса" required>
+      <input name="price" type="number" placeholder="Цена (₽)" required>
+      <input name="user_id" placeholder="UUID пользователя" required>
+      <input name="start_date" placeholder="Дата начала (MM-YYYY)" required>
+      <input name="end_date" placeholder="Дата окончания (опционально)">
+      <button type="submit">Создать</button>
+    </form>
+    <div id="result-create" class="result"></div>
+  </div>
+
+  <!-- Получить -->
+  <div id="get" class="tab-content">
+    <form onsubmit="getSubscription(event)">
+      <input name="id" type="number" placeholder="ID подписки" required>
+      <button type="submit">Получить</button>
+    </form>
+    <div id="result-get" class="result"></div>
+  </div>
+
+  <!-- Обновить -->
+  <div id="update" class="tab-content">
+    <form onsubmit="updateSubscription(event)">
+      <input name="id" type="number" placeholder="ID подписки" required>
+      <input name="service_name" placeholder="Название сервиса" required>
+      <input name="price" type="number" placeholder="Цена (₽)" required>
+      <input name="user_id" placeholder="UUID пользователя" required>
+      <input name="start_date" placeholder="Дата начала (MM-YYYY)" required>
+      <input name="end_date" placeholder="Дата окончания (опционально)">
+      <button type="submit">Обновить</button>
+    </form>
+    <div id="result-update" class="result"></div>
+  </div>
+
+  <!-- Удалить -->
+  <div id="delete" class="tab-content">
+    <form onsubmit="deleteSubscription(event)">
+      <input name="id" type="number" placeholder="ID подписки" required>
+      <button type="submit">Удалить</button>
+    </form>
+    <div id="result-delete" class="result"></div>
+  </div>
+
+  <!-- Сумма -->
+  <div id="total" class="tab-content">
+    <form onsubmit="getTotal(event)">
+      <input name="start_date" placeholder="Начало периода (MM-YYYY)" required>
+      <input name="end_date" placeholder="Конец периода (MM-YYYY)" required>
+      <input name="user_id" placeholder="UUID пользователя (опционально)">
+      <input name="service_name" placeholder="Название сервиса (опционально)">
+      <button type="submit">Подсчитать</button>
+    </form>
+    <div id="result-total" class="result"></div>
+  </div>
+
+  <script>
+    function showTab(id) {
+      document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelector(`.tab-button[onclick="showTab('${id}')"]`).classList.add('active');
+      document.getElementById(id).classList.add('active');
+    }
+
+    function createSubscription(e) {
+      e.preventDefault();
+      const f = e.target;
+      const data = {
+        service_name: f.service_name.value,
+        price: parseInt(f.price.value),
+        user_id: f.user_id.value,
+        start_date: f.start_date.value,
+        end_date: f.end_date.value || null
+      };
+      fetch("/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      }).then(r => r.json()).then(j => {
+        document.getElementById("result-create").innerText = JSON.stringify(j, null, 2);
+      });
+    }
+
+    function getSubscription(e) {
+      e.preventDefault();
+      const id = e.target.id.value;
+      fetch("/subscriptions/" + id)
+        .then(r => r.json())
+        .then(j => {
+          document.getElementById("result-get").innerText = JSON.stringify(j, null, 2);
+        });
+    }
+
+    function updateSubscription(e) {
+      e.preventDefault();
+      const f = e.target;
+      const id = f.id.value;
+      const data = {
+        service_name: f.service_name.value,
+        price: parseInt(f.price.value),
+        user_id: f.user_id.value,
+        start_date: f.start_date.value,
+        end_date: f.end_date.value || null
+      };
+      fetch("/subscriptions/" + id, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      }).then(r => r.json()).then(j => {
+        document.getElementById("result-update").innerText = JSON.stringify(j, null, 2);
+      });
+    }
+
+    function deleteSubscription(e) {
+      e.preventDefault();
+      const id = e.target.id.value;
+      fetch("/subscriptions/" + id, { method: "DELETE" })
+        .then(() => {
+          document.getElementById("result-delete").innerText = "Удалено ID: " + id;
+        });
+    }
+
+    function getTotal(e) {
+      e.preventDefault();
+      const f = e.target;
+      const params = new URLSearchParams({
+        start_date: f.start_date.value,
+        end_date: f.end_date.value,
+        user_id: f.user_id.value,
+        service_name: f.service_name.value
+      });
+      fetch("/subscriptions/total?" + params.toString())
+        .then(r => r.json())
+        .then(j => {
+          document.getElementById("result-total").innerText = JSON.stringify(j, null, 2);
+        });
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:15
+    container_name: emobile-db
+    env_file:
+      - ./app/.env
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "${DB_PORT}:${DB_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webadmin -d emobile"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: emobile-app
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./app/.env
+    ports:
+      - "8080:8080"
